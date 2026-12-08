@@ -1,0 +1,14 @@
+.venv/
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# 下載後可由 scripts/download_data.py 重建
+data/raw/agri/*.json
+data/raw/weather/*.csv
+data/raw/weather/station_metadata.json
+
+# Notebook 產生的資料與圖表
+data/processed/*.csv
+outputs/figures/*.png
+.venv*/
