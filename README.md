@@ -62,6 +62,7 @@ fruit_price_forecast/
 │       ├── explainability.py       # SHAP 特徵重要度與氣象滯後期貢獻拆解
 │       └── plotting.py             # 繁體中文消融對比圖、SHAP Top-15 圖與預測區間走勢圖
 ├── scripts/
+│   ├── 00_download_data.py         # 執行農業資料及天氣資料下載
 │   ├── 01_prepare_data.py          # 執行資料清洗與多步目標建構
 │   ├── 02_build_features.py        # 生成監督式學習特徵寬表
 │   ├── 03_train_and_evaluate.py    # 執行消融實驗、DM 檢定與 X69 負對照檢定
@@ -88,9 +89,12 @@ fruit_price_forecast/
 pip install -r requirements.txt
 ```
 
-### 2. 依序執行完整管線（步驟 01 至 04 與單元測試）
+### 2. 依序執行完整管線（步驟 00 至 04 與單元測試）
 
 ```bash
+# 步驟 0：下載農業部交易行情與氣象署測站資料
+python scripts/00_download_data.py
+
 # 步驟 1：清洗農業部交易行情與氣象署測站資料，建立多步預測資料集
 python scripts/01_prepare_data.py
 
