@@ -1,14 +1,110 @@
-.venv/
-.ipynb_checkpoints/
+# ==========================================
+# Python 編譯產物與快取
+# ==========================================
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
 
-# 下載後可由 scripts/download_data.py 重建
-data/raw/agri/*.json
-data/raw/weather/*.csv
-data/raw/weather/station_metadata.json
+# ==========================================
+# 虛擬環境與套件管理
+# ==========================================
+.venv/
+venv/
+ENV/
+env/
+.conda/
 
-# Notebook 產生的資料與圖表
-data/processed/*.csv
-outputs/figures/*.png
-.venv*/
+# ==========================================
+# 測試與程式碼檢查快取 (pytest / coverage / mypy / ruff)
+# ==========================================
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+
+# ==========================================
+# Jupyter Notebook
+# ==========================================
+.ipynb_checkpoints/
+
+# ==========================================
+# 環境變數與機密設定 (如氣象署 / 農業部 API 金鑰)
+# ==========================================
+.env
+.env.*
+!.env.example
+configs/*.local.yaml
+
+# ==========================================
+# 本專案資料集目錄 (保留資料夾結構，忽略大型原始與中繼檔案)
+# ==========================================
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/predictions/*
+!data/predictions/.gitkeep
+*.parquet
+*.feather
+
+# ==========================================
+# 本專案模型權重與實驗輸出產物
+# ==========================================
+outputs/models/*
+!outputs/models/.gitkeep
+outputs/figures/*
+!outputs/figures/.gitkeep
+outputs/metrics/*
+!outputs/metrics/.gitkeep
+outputs/REPORT.md
+*.joblib
+*.pkl
+*.pickle
+*.cbm
+*.ubj
+catboost_info/
+
+# ==========================================
+# 日誌與暫存檔
+# ==========================================
+logs/
+*.log
+tmp/
+temp/
+plan/
+
+# ==========================================
+# 編輯器、IDE 與作業系統隱藏檔
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
