@@ -28,6 +28,7 @@ from src.evaluation.metrics import (
     evaluate_dm_across_predictions,
     run_x69_negative_control_test,
 )
+from src.features.optimizations import build_horizon_feature_maps, filter_mango_tail_volume
 
 logging.basicConfig(
     level=logging.INFO,
@@ -74,6 +75,7 @@ def main() -> None:
     test_end = split_cfg.get("test_end", "2025-12-31")
     horizons = config.get("horizons", [1, 3, 7, 14])
 
+    df = filter_mango_tail_volume(df, train_end=train_end, min_volume_ratio=0.05, target_crop="R1")
     feature_cols_map = classify_feature_columns(df)
     logger.info(
         f"特徵分類完成: 價量動態={len(feature_cols_map['price_cols'])} 欄, "
@@ -81,25 +83,64 @@ def main() -> None:
         f"產區氣象={len(feature_cols_map['weather_cols'])} 欄"
     )
 
-    trainer = TimeSeriesTrainer(
-        train_start=train_start,
-        train_end=train_end,
-        val_start=val_start,
-        val_end=val_end,
-        test_start=test_start,
-        test_end=test_end,
-        horizons=horizons,
-        model_types=("lightgbm", "xgboost", "catboost"),
-        early_stopping_rounds=50,
+    short_feature_cols_map, long_feature_cols_map = build_horizon_feature_maps(
+        feature_cols_map, short_horizon_cutoff=3
+    )
+    logger.info(
+        f"視界特徵分流完成: 短期(h<=3)氣象={len(short_feature_cols_map['weather_cols'])} 欄, "
+        f"中長期(h>3)氣象(含異常值)={len(long_feature_cols_map['weather_cols'])} 欄"
     )
 
-    logger.info("步驟 1/4：執行 5-Fold 擴展窗口時間序列交叉驗證 (2016–2023)...")
-    cv_df = trainer.run_expanding_window_cv(df, feature_cols_map)
+    short_horizons = [h for h in horizons if h <= 3]
+    long_horizons = [h for h in horizons if h > 3]
 
-    logger.info("步驟 2/4：執行三組消融實驗 (Tier 0 vs Tier 1 vs Tier 2) 與分位數回歸...")
-    results_df, model_comp_df, predictions_df = trainer.run_ablation_experiment(
-        df, feature_cols_map, train_quantiles=True
-    )
+    cv_parts, res_parts, comp_parts, pred_parts = [], [], [], []
+    merged_trained_models = {}
+    merged_quantile_models = {}
+
+    for group_name, sub_horizons, sub_fmap in [
+        ("短期視界 (h<=3, 價量+節慶主導)", short_horizons, short_feature_cols_map),
+        ("中長期視界 (h>3, 完整氣象+異常值)", long_horizons, long_feature_cols_map),
+    ]:
+        if not sub_horizons:
+            continue
+        logger.info(f"正在訓練與評估【{group_name}】horizons={sub_horizons}...")
+        sub_trainer = TimeSeriesTrainer(
+            train_start=train_start,
+            train_end=train_end,
+            val_start=val_start,
+            val_end=val_end,
+            test_start=test_start,
+            test_end=test_end,
+            horizons=sub_horizons,
+            model_types=("lightgbm", "xgboost", "catboost"),
+            early_stopping_rounds=50,
+        )
+        sub_cv = sub_trainer.run_expanding_window_cv(df, sub_fmap)
+        sub_res, sub_comp, sub_pred = sub_trainer.run_ablation_experiment(
+            df, sub_fmap, train_quantiles=True
+        )
+        if not sub_cv.empty:
+            cv_parts.append(sub_cv)
+        if not sub_res.empty:
+            res_parts.append(sub_res)
+        if not sub_comp.empty:
+            comp_parts.append(sub_comp)
+        if not sub_pred.empty:
+            pred_parts.append(sub_pred)
+        merged_trained_models.update(sub_trainer.trained_models)
+        merged_quantile_models.update(sub_trainer.quantile_models)
+
+    cv_df = pd.concat(cv_parts, ignore_index=True) if cv_parts else pd.DataFrame()
+    results_df = pd.concat(res_parts, ignore_index=True) if res_parts else pd.DataFrame()
+    model_comp_df = pd.concat(comp_parts, ignore_index=True) if comp_parts else pd.DataFrame()
+    predictions_df = pd.concat(pred_parts, ignore_index=True) if pred_parts else pd.DataFrame()
+
+    class _MergedTrainerHolder:
+        trained_models = merged_trained_models
+        quantile_models = merged_quantile_models
+
+    trainer = _MergedTrainerHolder()
 
     logger.info("步驟 3/4：執行 Diebold-Mariano (DM) 統計顯著性檢定...")
     dm_df = evaluate_dm_across_predictions(predictions_df)

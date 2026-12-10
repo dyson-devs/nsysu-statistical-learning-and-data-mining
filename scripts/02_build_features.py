@@ -32,6 +32,7 @@ from src.features.weather_features import (
     add_weather_features,
     get_weather_feature_columns,
 )
+from src.features.optimizations import add_weather_anomaly_features
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +84,7 @@ def build_feature_tables(
         df_weather_wide=df_weather_wide,
         config=config,
     )
+    df_mkt_feat = add_weather_anomaly_features(df_mkt_feat)
 
     # 2. Level B：全台五大市場交易量加權均價特徵寬表
     logger.info("正在建構 Level B（全台五大市場加權均價）特徵寬表...")
@@ -97,6 +99,7 @@ def build_feature_tables(
         df_weather_wide=df_weather_wide,
         config=config,
     )
+    df_nat_feat = add_weather_anomaly_features(df_nat_feat)
 
     out_features_path = project_root / config["paths"].get(
         "features_dataset_parquet", "data/processed/features_dataset.parquet"
