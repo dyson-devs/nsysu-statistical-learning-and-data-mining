@@ -73,11 +73,9 @@ data/predictions/*
 # ==========================================
 outputs/models/*
 !outputs/models/.gitkeep
-outputs/figures/*
 !outputs/figures/.gitkeep
 outputs/metrics/*
 !outputs/metrics/.gitkeep
-outputs/REPORT.md
 *.joblib
 *.pkl
 *.pickle
