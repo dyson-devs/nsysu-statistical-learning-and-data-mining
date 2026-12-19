@@ -283,6 +283,28 @@ def validate_existing_market_file(
     }
     df_exist = df_exist.rename(columns=rename_map).copy()
     df_exist["date"] = pd.to_datetime(df_exist["date"])
+
+    if "crop_code" not in df_exist.columns:
+        crop_by_en = {v["en_name"]: k for k, v in config["crops"].items()}
+        crop_by_name = {v["name"]: k for k, v in config["crops"].items()}
+        if "crop_en" in df_exist.columns:
+            df_exist["crop_code"] = df_exist["crop_en"].map(crop_by_en)
+        elif "crop_name" in df_exist.columns:
+            df_exist["crop_code"] = df_exist["crop_name"].map(crop_by_name)
+        else:
+            raise KeyError("既有農糧檔案缺少作物代號欄位，且無 crop_en/crop_name 可對應")
+
+    if "market_code" not in df_exist.columns:
+        market_by_en = {v["en_name"]: k for k, v in config["markets"].items()}
+        market_by_name = {v["name"]: k for k, v in config["markets"].items()}
+        if "market_en" in df_exist.columns:
+            df_exist["market_code"] = df_exist["market_en"].map(market_by_en)
+        elif "market_name" in df_exist.columns:
+            df_exist["market_name"] = df_exist["market_name"].astype(str).str.strip()
+            df_exist["market_code"] = df_exist["market_name"].map(market_by_name)
+        else:
+            raise KeyError("既有農糧檔案缺少市場代號欄位，且無 market_en/market_name 可對應")
+
     df_exist["crop_code"] = df_exist["crop_code"].astype(str).str.strip()
     df_exist["market_code"] = df_exist["market_code"].astype(str).str.strip()
 

@@ -159,6 +159,20 @@ def validate_existing_weather_file(
         df_exist = df_exist.rename(columns={first_col: "date"})
     df_exist["date"] = pd.to_datetime(df_exist["date"])
 
+    compatibility_columns = {
+        "Tx": "temp_mean_c",
+        "TxMaxAbs": "temp_max_c",
+        "TxMinAbs": "temp_min_c",
+        "RH": "humidity_pct",
+        "WS": "wind_mean_ms",
+        "WSGust": "wind_gust_ms",
+        "Precp": "precip_mm",
+        "SunShine": "sunshine_hr",
+    }
+    for raw_name, existing_name in compatibility_columns.items():
+        if raw_name not in df_exist.columns and existing_name in df_exist.columns:
+            df_exist[raw_name] = df_exist[existing_name]
+
     if df_rebuilt_long is not None and "station_id" in df_exist.columns:
         merged = pd.merge(
             df_rebuilt_long[["date", "station_id", "Tx", "Precp"]],
